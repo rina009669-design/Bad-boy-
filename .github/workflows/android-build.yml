@@ -1,0 +1,30 @@
+name: Bad Boy Android Build
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Build APK from ZIP
+        run: |
+          for z in *.zip; do
+            if [ -f "$z" ]; then unzip -q -o "$z" -d src; fi
+          done
+          DIR=$(dirname "$(find . -name settings.gradle.kts | head -1)")
+          cd "$DIR"
+          chmod +x gradlew
+          ./gradlew assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BadBoy-debug-apk
+          path: '**/build/outputs/apk/debug/*.apk'
+          if-no-files-found: error
